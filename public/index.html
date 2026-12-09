@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSU CSE311L | Particle Collider Database — Team 09</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2330;--mut:#667085;--line:#e3e6eb;--acc:#2554d6;--acc2:#e8eefc;--bad:#c62828;--ok:#1b7f4b;--hot:#fff4e5}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1a1f28;--ink:#e8ebf0;--mut:#98a2b3;--line:#2a313d;--acc:#6e93ff;--acc2:#222c45;--bad:#ff7b72;--ok:#4cc38a;--hot:#3a2c18}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+aside{width:230px;background:var(--card);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;overflow:auto;flex:none}
+aside h1{font-size:15px;margin:0 8px 2px}aside p{margin:0 8px 12px;color:var(--mut);font-size:12px}
+aside button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit}
+aside button:hover{background:var(--bg)}aside button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+aside small{color:var(--mut)}
+main{flex:1;padding:22px 26px;min-width:0}
+h2{margin:0 0 4px;font-size:20px}.sub{color:var(--mut);margin:0 0 14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+textarea{width:100%;min-height:70px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:var(--card);color:var(--bad);border:1px solid var(--line)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+th{font-size:12px;color:var(--mut);cursor:pointer;user-select:none;background:var(--card);position:sticky;top:0}
+tr:last-child td{border-bottom:0}tr.hot td{background:var(--hot)}td.act{display:flex;gap:6px}
+td.n{font-variant-numeric:tabular-nums}
+.pg{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:0;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+form{padding:20px}form h3{margin:0 0 14px}
+.f{display:flex;flex-direction:column;gap:3px;margin-bottom:11px}.f label{font-size:12px;color:var(--mut)}.f input,.f select{width:100%}
+.f em{font-style:normal;color:var(--bad)}.f small{color:var(--mut)}
+.row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#toast{position:fixed;right:18px;bottom:18px;padding:10px 16px;border-radius:10px;color:#fff;display:none;max-width:420px;z-index:9}
+#toast.ok{background:var(--ok)}#toast.err{background:var(--bad)}
+
+#lab06nav{margin-top:12px;background:var(--acc2);color:var(--acc);font-weight:600}
+.labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0}
+.labcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.labcard h3{margin:0 0 8px;font-size:15px}.labcard p{color:var(--mut)}
+.labcard label{display:flex;flex-direction:column;gap:5px;color:var(--mut);font-size:12px;margin:9px 0}
+.labcard input{width:100%}.labfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:12px}.outputcard{margin-top:12px}.outhead{display:flex;justify-content:space-between;align-items:center}
+#labOutput{white-space:pre-wrap;overflow:auto;max-height:420px;background:var(--bg);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,monospace}
+@media(max-width:760px){body{flex-direction:column}aside{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px}aside button{width:auto}}
+
+/* NSU CSE311L project landing page */
+body{display:block;background:#070d18;color:#eaf0fb}
+#welcome{min-height:100vh;position:relative;overflow:hidden;padding:28px clamp(20px,5vw,76px) 48px;background:radial-gradient(ellipse at 78% 20%,rgba(35,103,190,.28),transparent 36%),radial-gradient(ellipse at 10% 90%,rgba(14,165,155,.14),transparent 35%),linear-gradient(135deg,#07101e 0%,#0b1830 55%,#101b2c 100%)}
+#welcome:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 85%);pointer-events:none}
+.welcome-inner{max-width:1180px;margin:auto;position:relative;z-index:1}
+.welcome-nav{display:flex;align-items:center;gap:14px;padding:4px 0 42px}
+.nsu-logo{width:66px;height:66px;object-fit:contain;background:#fff;border-radius:50%;padding:5px}
+.nsu-name{font-size:14px;letter-spacing:.12em;font-weight:800;text-transform:uppercase}
+.nsu-caption{font-size:11px;color:#aab8cc;letter-spacing:.08em;margin-top:3px}
+.welcome-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:36px;align-items:center;padding:34px 0 44px}
+.course-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(126,173,255,.34);background:rgba(45,100,180,.15);color:#b9d4ff;padding:8px 13px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.08em}
+.welcome-hero h1{font-size:clamp(36px,5.2vw,66px);line-height:1.04;letter-spacing:-.045em;margin:22px 0 16px;max-width:760px;color:#fff}
+.welcome-hero h1 span{color:#82b6ff}
+.welcome-lead{font-size:16px;line-height:1.8;color:#b9c6d8;max-width:690px;margin:0 0 24px}
+.start-btn{display:inline-flex;align-items:center;gap:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#4b8cff,#2864d8);color:#fff;padding:14px 22px;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 12px 32px rgba(35,104,220,.28)}
+.start-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.project-art{min-height:280px;border:1px solid rgba(141,177,225,.2);border-radius:24px;background:linear-gradient(145deg,rgba(31,62,101,.72),rgba(13,26,44,.8));display:grid;place-items:center;position:relative;overflow:hidden}
+.project-art:before,.project-art:after{content:"";position:absolute;border:1px solid rgba(121,180,255,.24);border-radius:50%;width:230px;height:230px;transform:rotate(-28deg) scaleX(1.6)}
+.project-art:after{width:160px;height:160px;transform:rotate(42deg) scaleX(1.8);border-color:rgba(87,220,210,.3)}
+.atom{font-size:100px;color:#a8d1ff;text-shadow:0 0 40px rgba(81,160,255,.8);z-index:1}
+.art-label{position:absolute;bottom:18px;left:20px;color:#aabbd2;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.welcome-section-title{font-size:13px;color:#9db5d3;text-transform:uppercase;letter-spacing:.16em;margin:14px 0}
+.team-panel{border:1px solid rgba(151,180,219,.2);border-radius:18px;background:rgba(12,25,43,.72);padding:22px}
+.team-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}
+.team-heading h2{font-size:19px;margin:0;color:#fff}
+.team-tag{font-size:11px;color:#9fc4ff;border:1px solid rgba(126,173,255,.3);border-radius:99px;padding:5px 10px}
+.team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.member{padding:14px;border:1px solid rgba(151,180,219,.14);border-radius:12px;background:rgba(255,255,255,.035);min-width:0}
+.member strong{display:block;color:#f2f6fc;font-size:13px;line-height:1.45;margin-bottom:7px}
+.member span{font-size:11px;color:#9eafc5;font-variant-numeric:tabular-nums}
+.project-footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#7f91aa;font-size:11px;padding-top:20px}
+#appShell{min-height:100vh;display:flex;background:var(--bg);color:var(--ink)}
+#appShell[hidden]{display:none}
+.project-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;margin:-4px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.project-topbar strong{display:block;font-size:13px}
+.project-topbar small{color:var(--mut)}
+.project-topbar .top-actions{display:flex;gap:8px;align-items:center}
+.project-topbar button{white-space:nowrap}
+@media(max-width:850px){.welcome-hero{grid-template-columns:1fr}.project-art{min-height:210px}.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#welcome{padding:20px 16px 30px}.welcome-nav{padding-bottom:24px}.welcome-hero{padding:20px 0 28px}.welcome-hero h1{font-size:38px}.team-grid{grid-template-columns:1fr}.team-heading{align-items:flex-start;flex-direction:column}.project-topbar{align-items:flex-start;flex-direction:column}}
+
+</style>
+</head>
+<body>
+<section id="welcome">
+  <div class="welcome-inner">
+    <header class="welcome-nav">
+      <img class="nsu-logo" src="https://www.northsouth.edu/index.php/nsu-facilities/resources/news-events/nsu-announcements/assets/images/nsu-logo.png" alt="North South University emblem" onerror="this.style.display='none'">
+      <div><div class="nsu-name">North South University</div><div class="nsu-caption">Department of Electrical &amp; Computer Engineering</div></div>
+    </header>
+    <div class="welcome-hero">
+      <div>
+        <div class="course-pill">CSE311L · DATABASE SYSTEMS LAB · TEAM 09</div>
+        <h1>Particle Collider <span>Event &amp; Decay</span> Database</h1>
+        <p class="welcome-lead">A database management project developed for the CSE311L Database Systems Lab at North South University. The system organizes particle-collider data and demonstrates relational database design, SQL operations, stored procedures, triggers, and a web-based CRUD interface.</p>
+        <button class="start-btn" id="startProject" type="button">Start Project <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="project-art" aria-label="Particle collider inspired illustration"><div class="atom">⚛</div><div class="art-label">Explore · Manage · Analyze</div></div>
+    </div>
+    <div class="welcome-section-title">Project team</div>
+    <section class="team-panel">
+      <div class="team-heading"><h2>Team 09</h2><span class="team-tag">CSE311L Project</span></div>
+      <div class="team-grid">
+        <div class="member"><strong>Siyam Rasid Sefa</strong><span>2511384042</span></div>
+        <div class="member"><strong>Shammi Akter Zihadi</strong><span>2511122042</span></div>
+        <div class="member"><strong>Farhad Tunam</strong><span>2411316025</span></div>
+        <div class="member"><strong>Md. Musfiqur Rahman Saikat</strong><span>2423554042</span></div>
+      </div>
+    </section>
+    <footer class="project-footer"><span>North South University · CSE311L Database Systems Lab</span><span>Particle Collider Event &amp; Decay Database · Team 09</span></footer>
+  </div>
+</section>
+<div id="appShell" hidden>
+<aside><h1>Collider DB</h1><p>Team 09 · live MySQL</p><div id="nav"></div><button id="lab06nav" type="button">Lab 06 · Procedures &amp; Triggers</button></aside>
+<main>
+<div class="project-topbar">
+  <div><strong>NSU · CSE311L Database Systems Lab</strong><small>Particle Collider Event &amp; Decay Database · Team 09</small></div>
+  <div class="top-actions"><button class="btn alt sm" id="welcomeBtn" type="button">Welcome page</button></div>
+</div>
+<section id="crudView">
+  <h2 id="title">Loading…</h2><p class="sub" id="sub"></p>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search this table…" style="min-width:220px">
+    <button class="btn alt" id="go">Search</button>
+    <button class="btn" id="add">+ Add new row</button>
+  </div>
+  <div class="tw"><table id="tbl"></table></div>
+  <div class="pg"><button class="btn alt sm" id="prev">‹ Prev</button><span id="pginfo"></span><button class="btn alt sm" id="next">Next ›</button></div>
+</section>
+
+<section id="lab06View" hidden>
+<h2>Lab 06 · Stored Procedures &amp; Triggers</h2>
+<p class="sub">Run database procedures and see trigger behaviour through the dashboard.</p>
+<div class="labgrid">
+<article class="labcard"><h3>1. Trigger demonstration</h3><p>Insert a collision. MySQL validates energy and automatically flags values above 50 GeV.</p>
+<div class="labfields">
+<label>Run ID<input id="demoRun" type="number" min="1" value="1"></label>
+<label>Detector ID<input id="demoDetector" type="number" min="1" value="1"></label>
+<label>Energy (GeV)<input id="demoEnergy" type="number" step="any" value="75"></label>
+<label>Timestamp<input id="demoTime" type="datetime-local"></label>
+</div><button class="btn" id="demoInsert">Insert test collision</button><p class="hint">Try 75 GeV to see automatic flagging, or a negative value to see validation reject it.</p></article>
+<article class="labcard"><h3>2. Find collisions above an energy</h3><label>Minimum energy (GeV)<input id="minEnergy" type="number" min="0" step="any" value="50"></label><button class="btn" id="aboveEnergy">Run parameterized procedure</button><button class="btn alt" id="highEnergy">Show high-energy events (&gt;50 GeV)</button></article>
+<article class="labcard"><h3>3. Count flagged collisions</h3><button class="btn" id="flagCount">Count flagged events</button></article>
+<article class="labcard"><h3>4. Run energy statistics</h3><label>Run ID<input id="statsRun" type="number" min="1" value="1"></label><button class="btn" id="runStats">Get run statistics</button></article>
+<article class="labcard"><h3>5. Classify a collision</h3><label>Event ID<input id="classEvent" type="number" min="1" value="1"></label><button class="btn" id="classify">Classify energy</button></article>
+<article class="labcard"><h3>6. Research report</h3><button class="btn" id="researchReport">Generate multi-part report</button><button class="btn alt" id="auditLog">View trigger audit log</button></article>
+</div>
+<div class="labcard outputcard"><div class="outhead"><h3 id="labOutputTitle">Results</h3><button class="btn alt sm" id="clearLab">Clear</button></div><pre id="labOutput">Choose a Lab 06 action to display its database results here.</pre></div>
+</section>
+</main>
+</div>
+
+<dialog id="dlg"><form id="frm" method="dialog"><h3 id="dtitle"></h3><div id="fields"></div>
+  <div class="row"><button type="button" class="btn alt" id="cancel">Cancel</button><button type="submit" class="btn" id="save">Save</button></div></form></dialog>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tables = [], T = null, page = 1, limit = 25, sort = null, dir = 'asc', editing = null;
+
+function toast(msg, ok = true) {
+  const t = $('#toast'); t.textContent = msg; t.className = ok ? 'ok' : 'err'; t.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 4500);
+}
+async function api(url, opts = {}) {
+  let r;
+  try {
+    r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  } catch (err) {
+    throw new Error(`Cannot reach the backend at ${location.origin}. Check that the Node server is running and restart it with npm start. (${err.message})`);
+  }
+  const raw = await r.text();
+  let j = {};
+  if (raw) {
+    try { j = JSON.parse(raw); }
+    catch { throw new Error(`Server returned a non-JSON response (HTTP ${r.status}). Check the Node terminal for details.`); }
+  }
+  if (!r.ok) throw new Error(j.error || `Request failed (HTTP ${r.status})`);
+  return j;
+}
+
+async function boot() {
+  tables = await api('/api/tables');
+  drawNav(); pick(tables.find(t => t.name === 'collisionevent') || tables[0]);
+}
+function drawNav() {
+  $('#nav').innerHTML = tables.map(t => `<button data-t="${t.name}" class="${T && T.name === t.name ? 'on' : ''}">${esc(t.name)}<small>${t.rows}</small></button>`).join('');
+  $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) pick(tables.find(t => t.name === b.dataset.t)); };
+}
+function pick(t) { T = t; page = 1; sort = t.pk; dir = 'asc'; $('#q').value = ''; drawNav(); load(); }
+function showLab06() {
+ T=null; $('#crudView').hidden=true; $('#lab06View').hidden=false; $('#lab06nav').classList.add('on'); drawNav();
+}
+const labOut=(title,data)=>{$('#labOutputTitle').textContent=title;$('#labOutput').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);};
+async function labAction(title,url,options){try{labOut(title,await api(url,options));}catch(e){labOut(title+' · Error',e.message);}}
+$('#lab06nav').onclick=showLab06;
+const pickTable=pick;
+pick=function(t){$('#crudView').hidden=false;$('#lab06View').hidden=true;$('#lab06nav').classList.remove('on');pickTable(t);};
+$('#demoInsert').onclick=async()=>{
+ const body={run_id:Number($('#demoRun').value),detector_id:Number($('#demoDetector').value),total_energy:Number($('#demoEnergy').value),collision_timestamp:$('#demoTime').value||null};
+ try{const row=await api('/api/collisionevent',{method:'POST',body:JSON.stringify(body)});
+ labOut('Trigger result',{inserted_event:row,explanation:row.is_flagged==1?'MySQL automatically flagged this event because energy exceeded 50 GeV.':'Inserted successfully; energy did not exceed the 50 GeV threshold.'});
+ }catch(e){labOut('Trigger validation · Rejected',e.message);}
+};
+$('#aboveEnergy').onclick=()=>labAction('Collisions above selected energy','/api/lab06/above-energy',{method:'POST',body:JSON.stringify({minEnergy:$('#minEnergy').value})});
+$('#highEnergy').onclick=()=>labAction('High-energy collisions · GetHighEnergyCollisions()','/api/lab06/high-energy');
+$('#flagCount').onclick=()=>labAction('Flagged collision count','/api/lab06/flagged-count');
+$('#runStats').onclick=()=>labAction('Run energy statistics','/api/lab06/run-stats/'+encodeURIComponent($('#statsRun').value));
+$('#classify').onclick=()=>labAction('Collision energy classification','/api/lab06/classify/'+encodeURIComponent($('#classEvent').value));
+$('#researchReport').onclick=()=>labAction('Collider research report','/api/lab06/research-report');
+$('#auditLog').onclick=()=>labAction('Trigger audit log · latest 100 changes','/api/lab06/audit');
+$('#clearLab').onclick=()=>labOut('Results','Choose a Lab 06 action to display its database results here.');
+
+
+// READ
+async function load() {
+  const qs = new URLSearchParams({ page, limit, sort, dir, q: $('#q').value });
+  try {
+    const d = await api(`/api/${T.name}?${qs}`);
+    $('#title').textContent = T.name;
+    $('#sub').textContent = `${d.total} rows · primary key: ${T.pk}`;
+    const head = T.columns.map(c => `<th data-c="${c.name}">${esc(c.name)}${c.name === sort ? (dir === 'asc' ? ' ▲' : ' ▼') : ''}</th>`).join('') + '<th></th>';
+    const body = d.rows.map(r => `<tr class="${r.is_flagged == 1 ? 'hot' : ''}">` +
+      T.columns.map(c => `<td class="${typeof r[c.name] === 'number' ? 'n' : ''}" title="${esc(r[c.name])}">${r[c.name] === null ? '<span style="color:var(--mut)">NULL</span>' : esc(r[c.name])}</td>`).join('') +
+      `<td class="act"><button class="btn alt sm" data-e="${esc(r[T.pk])}">Edit</button><button class="btn del sm" data-d="${esc(r[T.pk])}">Delete</button></td></tr>`).join('');
+    $('#tbl').innerHTML = `<tr>${head}</tr>` + (body || `<tr><td colspan="${T.columns.length + 1}">No rows found.</td></tr>`);
+    const pages = Math.max(1, Math.ceil(d.total / limit));
+    $('#pginfo').textContent = `Page ${page} of ${pages}`;
+    $('#prev').disabled = page <= 1; $('#next').disabled = page >= pages;
+    T.rows = d.total; drawNav();
+  } catch (e) { toast(e.message, false); }
+}
+$('#tbl').onclick = e => {
+  const th = e.target.closest('th[data-c]');
+  if (th) { dir = sort === th.dataset.c && dir === 'asc' ? 'desc' : 'asc'; sort = th.dataset.c; page = 1; return load(); }
+  const ed = e.target.closest('[data-e]'), de = e.target.closest('[data-d]');
+  if (ed) openForm(ed.dataset.e); if (de) remove(de.dataset.d);
+};
+$('#go').onclick = () => { page = 1; load(); };
+$('#q').onkeydown = e => { if (e.key === 'Enter') { page = 1; load(); } };
+$('#prev').onclick = () => { page--; load(); };
+$('#next').onclick = () => { page++; load(); };
+$('#add').onclick = () => openForm(null);
+
+// form helpers
+function inputFor(c, val) {
+  const v = val ?? '', id = 'f_' + c.name, n = `name="${c.name}" id="${id}"`;
+  const req = (!c.nullable && !c.auto && !c.hasDefault) ? 'required' : '';
+  if (c.type === 'date') return `<input type="date" ${n} value="${esc(String(v).slice(0, 10))}" ${req}>`;
+  if (c.type === 'datetime' || c.type === 'timestamp') return `<input type="datetime-local" step="1" ${n} value="${esc(String(v).replace(' ', 'T'))}" ${req}>`;
+  if (/int|decimal|double|float/.test(c.type)) return `<input type="number" step="any" ${n} value="${esc(v)}" ${req}>`;
+  if (/text/.test(c.type)) return `<textarea ${n} ${req}>${esc(v)}</textarea>`;
+  return `<input type="text" ${n} value="${esc(v)}" ${req}>`;
+}
+async function openForm(id) {
+  editing = id;
+  let row = {};
+  if (id !== null) { try { row = await api(`/api/${T.name}/${encodeURIComponent(id)}`); } catch (e) { return toast(e.message, false); } }
+  $('#dtitle').textContent = id === null ? `Add a row to ${T.name}` : `Edit ${T.name} #${id}`;
+  $('#fields').innerHTML = T.columns.map(c => {
+    if (id !== null && c.isPk) return `<div class="f"><label>${esc(c.name)} (primary key)</label><input value="${esc(row[c.name])}" disabled></div>`;
+    if (id === null && c.auto) return `<div class="f"><label>${esc(c.name)}</label><small>Generated automatically by MySQL</small></div>`;
+    const need = (!c.nullable && !c.auto && !c.hasDefault) ? ' <em>*</em>' : '';
+    const fk = c.fk ? ` <small>→ ${esc(c.fk.table)}.${esc(c.fk.column)}</small>` : '';
+    return `<div class="f"><label for="f_${c.name}">${esc(c.name)} · ${esc(c.type)}${need}${fk}</label>${inputFor(c, row[c.name])}</div>`;
+  }).join('');
+  $('#dlg').showModal();
+}
+$('#cancel').onclick = () => $('#dlg').close();
+$('#frm').onsubmit = async e => {
+  e.preventDefault();
+  const body = {};
+  T.columns.forEach(c => { const el = $('#f_' + c.name); if (el) body[c.name] = el.value; });
+  try {
+    if (editing === null) { const r = await api(`/api/${T.name}`, { method: 'POST', body: JSON.stringify(body) }); toast(`Created ${T.name} #${r[T.pk]}`); }
+    else { await api(`/api/${T.name}/${encodeURIComponent(editing)}`, { method: 'PUT', body: JSON.stringify(body) }); toast(`Updated ${T.name} #${editing}`); }
+    $('#dlg').close(); load();
+  } catch (err) { toast(err.message, false); }
+};
+
+// DELETE
+async function remove(id) {
+  if (!confirm(`Delete ${T.name} #${id}? This cannot be undone.`)) return;
+  try { await api(`/api/${T.name}/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast(`Deleted ${T.name} #${id}`); load(); }
+  catch (e) { toast(e.message, false); }
+}
+let bootStarted = false;
+async function startDashboard() {
+  $('#welcome').hidden = true;
+  $('#appShell').hidden = false;
+  if (bootStarted) return;
+  bootStarted = true;
+  try { await boot(); }
+  catch(e) { $('#title').textContent = 'Could not load the database'; $('#sub').textContent = e.message; toast(e.message, false); }
+}
+$('#startProject').onclick = startDashboard;
+$('#welcomeBtn').onclick = () => { $('#appShell').hidden = true; $('#welcome').hidden = false; };
+</script>
+</body>
+</html>
