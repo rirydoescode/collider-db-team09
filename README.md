@@ -4,8 +4,17 @@ A web app with full **Create, Read, Update, Delete** on a real MySQL database, p
 Event data comes from the CMS dimuon dataset (CERN Open Data, Run2010B).
 
 ```
-Browser (public/index.html, public/live.html)  ──fetch /api/...──►  Express server (server.js)  ──SQL──►  MySQL (collider_db)
+Browser (public/index.html)  ──fetch /api/...──►  Express server (server.js)  ──SQL──►  MySQL (collider_db)
 ```
+
+## Team 09
+
+| Name | Student ID |
+|---|---|
+| Siyam Rasid Sefa | 2511384042 |
+| Shammi Akhter Zihadi | 2511122042 |
+| Farhad Tunam | 2411316025 |
+| Md. Musfiqur Rahman Saikat | 2423554042 |
 
 ## Run it locally
 
@@ -37,7 +46,7 @@ mysql -u root -p < 5_collider_db_final_full.sql
 npm install
 npm start
 ```
-Open **http://localhost:3000** for the main app, and **http://localhost:3000/live.html** for the live graph.
+Open **http://localhost:3000** and click **Start Project**.
 
 ## What the app does
 
@@ -48,7 +57,7 @@ Open **http://localhost:3000** for the main app, and **http://localhost:3000/liv
 | Update | "Edit" button | `PUT /api/:table/:id` | `UPDATE … WHERE pk = ?` |
 | Delete | "Delete" button | `DELETE /api/:table/:id` | `DELETE … WHERE pk = ?` |
 
-It works on all 16 tables (7 original, 5 from Siyam Rasid Sefa, 3 from Md. Musfiqur Rahman Saikat, plus `collision_energy_audit` from Lab 06). The column list and primary keys are read from the database itself, so the forms always match the schema.
+It works on all 16 tables: 7 original tables from Shammi Akhter Zihadi, 5 from Siyam Rasid Sefa, 3 from Md. Musfiqur Rahman Saikat, plus `collision_energy_audit` from Lab 06. The column list and primary keys are read from the database itself, so the forms always match the schema.
 
 Database rules are shown as readable messages: a bad foreign key, a duplicate email, or deleting a row that other tables still use.
 
@@ -60,17 +69,19 @@ This part simulates a detector sending new collision events in real time.
 2. **Stored procedure `sp_add_next_event()`:** copies the next event from `staging_dimuon` into `CollisionEvent` and `EventParticle`, using `NOW()` as the timestamp.
 3. **MySQL event `ev_live_feed`:** the event scheduler calls the procedure every 5 seconds.
 4. **Trigger:** if a new event has `total_energy > 50`, the existing trigger sets `is_flagged = 1` and adds a row to `FlaggedEvent`.
-5. **API route `GET /api/live/recent`:** returns the total count, flagged count, and the last 60 events.
-6. **Page `public/live.html`:** draws energy vs. event ID with Chart.js, refreshes every 3 seconds, and shows flagged events as large red dots above a dashed line at 50.
+5. **API routes:**
+   - `GET /api/live/recent`: total count, flagged count, and the last 60 events
+   - `GET /api/live/status`: whether the feed is running
+   - `POST /api/live/start`: turns on the event scheduler and creates `ev_live_feed`
+   - `POST /api/live/stop`: drops `ev_live_feed`
+6. **"Live Feed · Graph" view** (sidebar of the main app): **Start / Stop** buttons, energy vs. event ID drawn with Chart.js, refreshing every 3 seconds. Flagged events show as large red dots above a dashed line at 50 GeV.
 
-**Start the feed** (phpMyAdmin → collider_db → SQL):
+The buttons run the same SQL you could type in phpMyAdmin:
 ```sql
+-- start
 SET GLOBAL event_scheduler = ON;
 CREATE EVENT ev_live_feed ON SCHEDULE EVERY 5 SECOND DO CALL sp_add_next_event();
-```
-
-**Stop the feed:**
-```sql
+-- stop
 DROP EVENT IF EXISTS ev_live_feed;
 ```
 
@@ -87,22 +98,24 @@ The energy and particle values are real CMS measurements. The timestamps are not
 3. **Trigger:** add a `collisionevent` with `total_energy` over 50. The row appears with `is_flagged = 1` and a new row appears in `flaggedevent`.
 4. **Update:** edit the experiment's `status`.
 5. **Delete:** delete the experiment, then the researcher. Try deleting the researcher first to show the foreign key protection.
-6. **Live feed:** open `live.html`, start the feed, watch new points appear and a red flagged dot show up. Stop the feed.
+6. **Live feed:** open **Live Feed · Graph**, click **Start live feed**, watch new points appear and a red flagged dot show up, then click **Stop live feed**.
 
 ## Files
 
-- `server.js`: backend, all four operations, plus the live route
-- `public/index.html`: main frontend
-- `public/live.html`: live graph page
-- `collider_db.sql`, `collider_db_additions_Siyam Rasid Sefa.sql`, `collider_db_add_saikat.sql`, `4_collider_db_lab06_automation.sql`: database built step by step
+- `server.js`: backend, all four operations, Lab 06 routes, and live feed routes
+- `public/index.html`: main frontend (CRUD, Lab 06 panel, Live Feed view)
+- `public/live.html`: standalone version of the live graph
+- `collider_db.sql`: the original database (7 core tables)
+- `collider_db_additions_Siyam Rasid Sefa.sql`, `collider_db_add_saikat.sql`, `4_collider_db_lab06_automation.sql`: extensions built on top of it
 - `5_collider_db_final_full.sql`: complete final database in one file
 - `legacy-dashboard/`: the earlier read-only browser demo (SQLite in the browser, not connected to MySQL)
 
 ## Who did what
 
+- **Miss Shammi Akhter Zihadi:** original database design (`collider_db.sql`, the 7 core tables), CSV import with staging, live feed (stored procedure + event scheduler), live API routes, Live Feed view with start/stop buttons, final full SQL export, README
 - **Siyam Rasid Sefa:** 5 additional tables, web app
 - **Md. Musfiqur Rahman Saikat:** 3 additional tables
-- **Miss Shammi Akhter Zihadi:** CSV import with staging, live feed (stored procedure + event scheduler), live API route and graph page, final full SQL export, README
+- **Farhad Tunam:** team member
 
 ## Changes made to the SQL files
 
@@ -115,4 +128,4 @@ The additive Lab 06 extension introduces stored procedures (no-parameter, IN, OU
 
 ### Interactive Lab 06 dashboard
 
-The left sidebar now includes **Lab 06 · Procedures & Triggers**. This panel invokes the MySQL stored procedures through dedicated Express endpoints, demonstrates automatic flagging/negative-energy rejection on event insertion, and displays the update audit log.
+The left sidebar includes **Lab 06 · Procedures & Triggers**. This panel invokes the MySQL stored procedures through dedicated Express endpoints, demonstrates automatic flagging/negative-energy rejection on event insertion, and displays the update audit log.

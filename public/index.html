@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NSU CSE311L | Particle Collider Database — Team 09</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2330;--mut:#667085;--line:#e3e6eb;--acc:#2554d6;--acc2:#e8eefc;--bad:#c62828;--ok:#1b7f4b;--hot:#fff4e5}
 @media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1a1f28;--ink:#e8ebf0;--mut:#98a2b3;--line:#2a313d;--acc:#6e93ff;--acc2:#222c45;--bad:#ff7b72;--ok:#4cc38a;--hot:#3a2c18}}
@@ -46,6 +47,15 @@ form{padding:20px}form h3{margin:0 0 14px}
 .hint{font-size:12px}.outputcard{margin-top:12px}.outhead{display:flex;justify-content:space-between;align-items:center}
 #labOutput{white-space:pre-wrap;overflow:auto;max-height:420px;background:var(--bg);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,monospace}
 @media(max-width:760px){body{flex-direction:column}aside{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px}aside button{width:auto}}
+
+/* Live feed graph (added) */
+#livenav{margin-top:6px;background:var(--acc2);color:var(--acc);font-weight:600}
+.livestats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+.livebox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.livebox span{display:block;color:var(--mut);font-size:12px}
+.livebox b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.livebox b.flag{color:var(--bad)}
+.livechart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;position:relative;height:420px}
 
 /* NSU CSE311L project landing page */
 body{display:block;background:#070d18;color:#eaf0fb}
@@ -111,7 +121,7 @@ body{display:block;background:#070d18;color:#eaf0fb}
       <div class="team-heading"><h2>Team 09</h2><span class="team-tag">CSE311L Project</span></div>
       <div class="team-grid">
         <div class="member"><strong>Siyam Rasid Sefa</strong><span>2511384042</span></div>
-        <div class="member"><strong>Shammi Akter Zihadi</strong><span>2511122042</span></div>
+        <div class="member"><strong>Shammi Akhter Zihadi</strong><span>2511122042</span></div>
         <div class="member"><strong>Farhad Tunam</strong><span>2411316025</span></div>
         <div class="member"><strong>Md. Musfiqur Rahman Saikat</strong><span>2423554042</span></div>
       </div>
@@ -120,7 +130,7 @@ body{display:block;background:#070d18;color:#eaf0fb}
   </div>
 </section>
 <div id="appShell" hidden>
-<aside><h1>Collider DB</h1><p>Team 09 · live MySQL</p><div id="nav"></div><button id="lab06nav" type="button">Lab 06 · Procedures &amp; Triggers</button></aside>
+<aside><h1>Collider DB</h1><p>Team 09 · live MySQL</p><div id="nav"></div><button id="lab06nav" type="button">Lab 06 · Procedures &amp; Triggers</button><button id="livenav" type="button">Live Feed · Graph</button></aside>
 <main>
 <div class="project-topbar">
   <div><strong>NSU · CSE311L Database Systems Lab</strong><small>Particle Collider Event &amp; Decay Database · Team 09</small></div>
@@ -155,6 +165,23 @@ body{display:block;background:#070d18;color:#eaf0fb}
 <article class="labcard"><h3>6. Research report</h3><button class="btn" id="researchReport">Generate multi-part report</button><button class="btn alt" id="auditLog">View trigger audit log</button></article>
 </div>
 <div class="labcard outputcard"><div class="outhead"><h3 id="labOutputTitle">Results</h3><button class="btn alt sm" id="clearLab">Clear</button></div><pre id="labOutput">Choose a Lab 06 action to display its database results here.</pre></div>
+</section>
+
+<section id="liveView" hidden>
+<h2>Live Feed · Collision Energy</h2>
+<p class="sub" id="liveStatus">Loading…</p>
+<div class="bar">
+  <button class="btn" id="feedStart" type="button">▶ Start live feed</button>
+  <button class="btn del" id="feedStop" type="button">■ Stop live feed</button>
+  <span id="feedState" class="sub" style="margin:0">Feed: checking…</span>
+</div>
+<div class="livestats">
+  <div class="livebox"><span>Total events</span><b id="liveTotal">-</b></div>
+  <div class="livebox"><span>Flagged events (&gt;50 GeV)</span><b id="liveFlagged" class="flag">-</b></div>
+  <div class="livebox"><span>Latest event</span><b id="liveLatest">-</b></div>
+</div>
+<div class="livechart"><canvas id="liveCanvas"></canvas></div>
+<p class="hint sub" style="margin-top:10px">Shows the latest 60 events and refreshes every 3 seconds. Large red dots are events the trigger flagged. Start the MySQL event <code>ev_live_feed</code> to see new events arrive.</p>
 </section>
 </main>
 </div>
@@ -199,13 +226,15 @@ function drawNav() {
 }
 function pick(t) { T = t; page = 1; sort = t.pk; dir = 'asc'; $('#q').value = ''; drawNav(); load(); }
 function showLab06() {
- T=null; $('#crudView').hidden=true; $('#lab06View').hidden=false; $('#lab06nav').classList.add('on'); drawNav();
+ T=null; $('#crudView').hidden=true; $('#lab06View').hidden=false; $('#lab06nav').classList.add('on');
+ $('#liveView').hidden=true; $('#livenav').classList.remove('on'); stopLive();
+ drawNav();
 }
 const labOut=(title,data)=>{$('#labOutputTitle').textContent=title;$('#labOutput').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);};
 async function labAction(title,url,options){try{labOut(title,await api(url,options));}catch(e){labOut(title+' · Error',e.message);}}
 $('#lab06nav').onclick=showLab06;
 const pickTable=pick;
-pick=function(t){$('#crudView').hidden=false;$('#lab06View').hidden=true;$('#lab06nav').classList.remove('on');pickTable(t);};
+pick=function(t){$('#crudView').hidden=false;$('#lab06View').hidden=true;$('#lab06nav').classList.remove('on');$('#liveView').hidden=true;$('#livenav').classList.remove('on');stopLive();pickTable(t);};
 $('#demoInsert').onclick=async()=>{
  const body={run_id:Number($('#demoRun').value),detector_id:Number($('#demoDetector').value),total_energy:Number($('#demoEnergy').value),collision_timestamp:$('#demoTime').value||null};
  try{const row=await api('/api/collisionevent',{method:'POST',body:JSON.stringify(body)});
@@ -220,6 +249,88 @@ $('#classify').onclick=()=>labAction('Collision energy classification','/api/lab
 $('#researchReport').onclick=()=>labAction('Collider research report','/api/lab06/research-report');
 $('#auditLog').onclick=()=>labAction('Trigger audit log · latest 100 changes','/api/lab06/audit');
 $('#clearLab').onclick=()=>labOut('Results','Choose a Lab 06 action to display its database results here.');
+
+// LIVE FEED GRAPH (added)
+let liveChart = null, liveTimer = null, liveEvents = [];
+function showLive() {
+  T = null;
+  $('#crudView').hidden = true; $('#lab06View').hidden = true; $('#liveView').hidden = false;
+  $('#lab06nav').classList.remove('on'); $('#livenav').classList.add('on');
+  drawNav();
+  liveRefresh();
+  clearInterval(liveTimer);
+  liveTimer = setInterval(liveRefresh, 3000);
+}
+function stopLive() { clearInterval(liveTimer); liveTimer = null; }
+function makeLiveChart() {
+  const css = getComputedStyle(document.documentElement);
+  const mut = css.getPropertyValue('--mut').trim(), ink = css.getPropertyValue('--ink').trim();
+  const acc = css.getPropertyValue('--acc').trim(), bad = css.getPropertyValue('--bad').trim();
+  const line = css.getPropertyValue('--line').trim();
+  liveChart = new Chart($('#liveCanvas'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'Total energy (GeV)', data: [], borderColor: acc, pointRadius: [], pointBackgroundColor: [], tension: 0.2 },
+      { label: 'Flag threshold (50 GeV)', data: [], borderColor: bad, borderDash: [6, 6], pointRadius: 0 }
+    ]},
+    options: {
+      animation: false, maintainAspectRatio: false,
+      scales: {
+        x: { title: { display: true, text: 'Event ID', color: mut }, ticks: { color: mut }, grid: { color: line } },
+        y: { title: { display: true, text: 'Energy (GeV)', color: mut }, ticks: { color: mut }, grid: { color: line } }
+      },
+      plugins: {
+        legend: { labels: { color: ink } },
+        tooltip: { callbacks: { afterLabel: ctx => {
+          const ev = liveEvents[ctx.dataIndex];
+          if (!ev || ctx.datasetIndex !== 0) return '';
+          return 'Time: ' + (ev.collision_timestamp || 'no timestamp (from CSV)') + (ev.is_flagged == 1 ? '\nFLAGGED' : '');
+        }}}
+      }
+    }
+  });
+}
+async function liveRefresh() {
+  try {
+    const d = await api('/api/live/recent');
+    if (!liveChart) makeLiveChart();
+    const css = getComputedStyle(document.documentElement);
+    const acc = css.getPropertyValue('--acc').trim(), bad = css.getPropertyValue('--bad').trim();
+    liveEvents = [...d.events].sort((a, b) => a.event_id - b.event_id);
+    liveChart.data.labels = liveEvents.map(e => e.event_id);
+    liveChart.data.datasets[0].data = liveEvents.map(e => e.total_energy);
+    liveChart.data.datasets[0].pointRadius = liveEvents.map(e => e.is_flagged == 1 ? 7 : 3);
+    liveChart.data.datasets[0].pointBackgroundColor = liveEvents.map(e => e.is_flagged == 1 ? bad : acc);
+    liveChart.data.datasets[1].data = liveEvents.map(() => 50);
+    liveChart.update();
+    $('#liveTotal').textContent = d.total;
+    $('#liveFlagged').textContent = d.flagged;
+    const last = liveEvents[liveEvents.length - 1];
+    $('#liveLatest').textContent = last ? '#' + last.event_id : '-';
+    $('#liveStatus').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    $('#liveStatus').textContent = 'Could not load live data: ' + e.message;
+  }
+}
+async function feedState() {
+  try {
+    const s = await api('/api/live/status');
+    $('#feedState').textContent = s.running ? 'Feed: ● running (new event every 5 s)' : 'Feed: stopped';
+    $('#feedStart').disabled = s.running;
+    $('#feedStop').disabled = !s.running;
+  } catch (e) { $('#feedState').textContent = 'Feed: unknown (' + e.message + ')'; }
+}
+$('#feedStart').onclick = async () => {
+  try { await api('/api/live/start', { method: 'POST' }); toast('Live feed started'); }
+  catch (e) { toast(e.message, false); }
+  feedState();
+};
+$('#feedStop').onclick = async () => {
+  try { await api('/api/live/stop', { method: 'POST' }); toast('Live feed stopped'); }
+  catch (e) { toast(e.message, false); }
+  feedState();
+};
+$('#livenav').onclick = () => { showLive(); feedState(); };
 
 
 // READ
@@ -304,7 +415,7 @@ async function startDashboard() {
   catch(e) { $('#title').textContent = 'Could not load the database'; $('#sub').textContent = e.message; toast(e.message, false); }
 }
 $('#startProject').onclick = startDashboard;
-$('#welcomeBtn').onclick = () => { $('#appShell').hidden = true; $('#welcome').hidden = false; };
+$('#welcomeBtn').onclick = () => { stopLive(); $('#appShell').hidden = true; $('#welcome').hidden = false; };
 </script>
 </body>
 </html>

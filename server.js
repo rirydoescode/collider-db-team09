@@ -137,6 +137,27 @@ app.get('/api/live/recent', wrap(async (req, res) => {
   const [[tot]] = await pool.query('SELECT COUNT(*) total, SUM(is_flagged) flagged FROM collisionevent');
   res.json({ total: tot.total, flagged: Number(tot.flagged || 0), events: rows.reverse() });
 }));
+
+// ---- Live feed control: lets the web page start/stop the MySQL event
+app.get('/api/live/status', wrap(async (req, res) => {
+  const [[ev]] = await pool.query(
+    `SELECT COUNT(*) n FROM information_schema.EVENTS
+      WHERE EVENT_SCHEMA = DATABASE() AND EVENT_NAME = 'ev_live_feed'`);
+  const [[sch]] = await pool.query('SELECT @@event_scheduler AS s');
+  res.json({ running: ev.n > 0 && String(sch.s).toUpperCase() === 'ON' });
+}));
+
+app.post('/api/live/start', wrap(async (req, res) => {
+  await pool.query('SET GLOBAL event_scheduler = ON');
+  await pool.query('DROP EVENT IF EXISTS ev_live_feed');
+  await pool.query('CREATE EVENT ev_live_feed ON SCHEDULE EVERY 5 SECOND DO CALL sp_add_next_event()');
+  res.json({ running: true });
+}));
+
+app.post('/api/live/stop', wrap(async (req, res) => {
+  await pool.query('DROP EVENT IF EXISTS ev_live_feed');
+  res.json({ running: false });
+}));
 app.get('/api/:table', wrap(async (req, res) => {
   const t = getTable(req.params.table);
   if (!t) return res.status(404).json({ error: 'Unknown table' });
