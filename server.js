@@ -129,6 +129,14 @@ app.get('/api/tables', wrap(async (req, res) => {
 }));
 
 // READ (list, search, sort, paginate)
+// ---- Live graph API (feeds the live chart). Must precede the generic /api/:table route.
+app.get('/api/live/recent', wrap(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT event_id, collision_timestamp, total_energy, is_flagged
+       FROM collisionevent ORDER BY event_id DESC LIMIT 60`);
+  const [[tot]] = await pool.query('SELECT COUNT(*) total, SUM(is_flagged) flagged FROM collisionevent');
+  res.json({ total: tot.total, flagged: Number(tot.flagged || 0), events: rows.reverse() });
+}));
 app.get('/api/:table', wrap(async (req, res) => {
   const t = getTable(req.params.table);
   if (!t) return res.status(404).json({ error: 'Unknown table' });
@@ -191,6 +199,7 @@ app.delete('/api/:table/:id', wrap(async (req, res) => {
 }));
 
 // ---- start
+
 const PORT = process.env.PORT || 3000;
 loadMeta().then(() => {
   app.listen(PORT, () => console.log(`Collider DB running at http://localhost:${PORT}  (database: ${DB}, tables: ${Object.keys(meta).length})`));
